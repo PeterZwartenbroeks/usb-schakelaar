@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!--
+  USB-Schakelaar — bedienpagina voor de gsm (via Bluetooth, zonder wifi).
+  Werkt in Chrome op Android. Chrome laat een webpagina met Bluetooth praten
+  ("Web Bluetooth"), op voorwaarde dat de pagina via https geladen wordt.
+  De UUID's moeten gelijk zijn aan die in firmware/include/instellingen.h.
+-->
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f2937">
+<title>USB-Schakelaar</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icoon-192.png">
+<style>
+  :root { --groen:#1f9d55; --grijs:#6b7280; --rood:#c0392b; --blauw:#2563eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+         background:#f3f4f6; color:#111827; }
+  main { max-width:420px; margin:0 auto; padding:20px 16px 32px; }
+  h1 { font-size:1.15rem; margin:0 0 14px; color:#374151; }
+  #status { font-size:3.6rem; font-weight:800; text-align:center; padding:26px 0;
+            border-radius:16px; color:#fff; background:var(--grijs); }
+  #status.aan { background:var(--groen); }
+  #status.onbekend { font-size:1.6rem; background:#9ca3af; }
+  #melding { text-align:center; min-height:1.4em; margin:10px 0 16px; color:#374151; }
+  #melding.fout { color:var(--rood); }
+  button { width:100%; font-size:1.3rem; padding:16px; margin:6px 0; border:0;
+           border-radius:12px; color:#fff; cursor:pointer; }
+  button:disabled { opacity:.45; }
+  .verbind { background:#1f2937; }
+  .aan { background:var(--groen); } .uit { background:var(--rood); } .puls { background:var(--blauw); }
+  .rij { display:flex; gap:8px; align-items:center; }
+  .rij select { font-size:1.2rem; padding:14px 8px; border-radius:10px; border:1px solid #d1d5db; }
+  .rij button { flex:1; }
+  footer { margin-top:20px; font-size:.85rem; color:var(--grijs); line-height:1.4; }
+</style>
+</head>
+<body>
+<main>
+  <h1>USB-poort (back-upstick)</h1>
+  <div id="status" class="onbekend">Niet verbonden</div>
+  <div id="melding"></div>
+
+  <button id="knopVerbind" class="verbind" onclick="verbind()">Verbinden via Bluetooth</button>
+  <button class="aan" data-actie onclick="stuur('ON')" disabled>Aan</button>
+  <button class="uit" data-actie onclick="uit()" disabled>Uit</button>
+  <div class="rij">
+    <select id="minuten" aria-label="minuten">
+      <option value="15">15 min</option>
+      <option value="30">30 min</option>
+      <option value="60" selected>60 min</option>
+      <option value="120">2 uur</option>
+    </select>
+    <button class="puls" data-actie onclick="stuur('PULSE:' + document.getElementById('minuten').value)" disabled>Tijdelijk aan</button>
+  </div>
+
+  <footer>
+    Tik eerst op <b>Verbinden</b> en kies <b>USB-Schakelaar</b>.
+    De eerste keer vraagt je gsm de pincode van 6 cijfers.<br>
+    Let op: <b>Uit</b> haalt de stroom meteen van de stick. Is de stick in gebruik op je pc,
+    verwijder hem daar dan eerst veilig.
+  </footer>
+</main>
+
+<script>
+// Moeten gelijk zijn aan de firmware (instellingen.h).
+const DIENST   = '6b1e0001-2c3d-4e5f-8a9b-0c1d2e3f4a5b';
+const STATUS   = '6b1e0002-2c3d-4e5f-8a9b-0c1d2e3f4a5b';
+const COMMANDO = '6b1e0003-2c3d-4e5f-8a9b-0c1d2e3f4a5b';
+
+let apparaat = null, statusKenmerk = null, commandoKenmerk = null;
+
+function melding(tekst, isFout) {
+  const el = document.getElementById('melding');
+  el.textContent = tekst;
+  el.className = isFout ? 'fout' : '';
+}
+
+function knoppen(verbonden) {
+  document.querySelectorAll('[data-actie]').forEach(k => k.disabled = !verbonden);
+  document.getElementById('knopVerbind').textContent =
+    verbonden ? 'Verbonden ✓ (tik om opnieuw te verbinden)' : 'Verbinden via Bluetooth';
+}
+
+// Status ("0" of "1") van de XIAO tonen.
+function toonStatus(waarde) {
+  const aan = waarde.getUint8(0) === 0x31;  // het teken "1"
+  const el = document.getElementById('status');
+  el.textContent = aan ? 'AAN' : 'UIT';
+  el.className = aan ? 'aan' : '';
+}
+
+function toonNietVerbonden() {
+  const el = document.getElementById('status');
+  el.textContent = 'Niet verbonden';
+  el.className = 'onbekend';
+  knoppen(false);
+}
+
+async function verbind() {
+  if (!navigator.bluetooth) {
+    melding('Deze browser kan geen Bluetooth. Open de pagina in Chrome op je Android-gsm.', true);
+    return;
+  }
+  try {
+    melding('Zoeken…');
+    // Toont de lijst van Chrome; kies daar "USB-Schakelaar".
+    apparaat = await navigator.bluetooth.requestDevice({
+      filters: [{ name: 'USB-Schakelaar' }],
+      optionalServices: [DIENST],
+    });
+    apparaat.addEventListener('gattserverdisconnected', () => {
+      toonNietVerbonden();
+      melding('Verbinding verbroken. Tik op Verbinden.', true);
+    });
+    melding('Verbinden…');
+    const server = await apparaat.gatt.connect();
+    const dienst = await server.getPrimaryService(DIENST);
+    statusKenmerk = await dienst.getCharacteristic(STATUS);
+    commandoKenmerk = await dienst.getCharacteristic(COMMANDO);
+    // Eerste keer lezen: hier vraagt de gsm (eenmalig) de pincode.
+    toonStatus(await statusKenmerk.readValue());
+    await statusKenmerk.startNotifications();
+    statusKenmerk.addEventListener('characteristicvaluechanged', e => toonStatus(e.target.value));
+    knoppen(true);
+    melding('');
+  } catch (fout) {
+    toonNietVerbonden();
+    if (fout.name === 'NotFoundError') melding('Geen apparaat gekozen.', true);
+    else melding('Verbinden mislukt: ' + fout.message, true);
+  }
+}
+
+async function stuur(opdracht) {
+  if (!commandoKenmerk) return;
+  try {
+    await commandoKenmerk.writeValueWithResponse(new TextEncoder().encode(opdracht));
+    melding(opdracht.startsWith('PULSE') ? 'Tijdelijk aan: gaat vanzelf weer uit.' : '');
+    // De XIAO stuurt de nieuwe status zelf door (notify); voor de zekerheid ook lezen.
+    setTimeout(async () => { try { toonStatus(await statusKenmerk.readValue()); } catch (e) {} }, 300);
+  } catch (fout) {
+    melding('Mislukt: ' + fout.message, true);
+  }
+}
+
+function uit() {
+  if (confirm('Is de stick niet meer in gebruik op je pc?\n\nUit haalt de stroom meteen van de stick.')) {
+    stuur('OFF');
+  }
+}
+
+// Zorgt dat de pagina ook zonder internet opent (na de eerste keer).
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
