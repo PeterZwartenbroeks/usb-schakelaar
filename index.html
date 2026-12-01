@@ -43,7 +43,9 @@
   <div id="status" class="onbekend">Niet verbonden</div>
   <div id="melding"></div>
 
-  <button id="knopVerbind" class="verbind" onclick="verbind()">Verbinden via Bluetooth</button>
+  <button id="knopVerbind" class="verbind" onclick="verbind(false)">Verbinden via Bluetooth</button>
+  <button id="knopAlles" class="verbind" style="display:none;font-size:1rem;background:#4b5563"
+          onclick="verbind(true)">Niet gevonden? Toon alle apparaten</button>
   <button class="aan" data-actie onclick="stuur('ON')" disabled>Aan</button>
   <button class="uit" data-actie onclick="uit()" disabled>Uit</button>
   <div class="rij">
@@ -99,7 +101,7 @@ function toonNietVerbonden() {
   knoppen(false);
 }
 
-async function verbind() {
+async function verbind(alles) {
   if (!navigator.bluetooth) {
     melding('Deze browser kan geen Bluetooth. Open de pagina in Chrome op je Android-gsm.', true);
     return;
@@ -112,10 +114,11 @@ async function verbind() {
     melding('Zoeken…');
     // Toont de lijst van Chrome; kies daar "USB-Schakelaar".
     // We zoeken op naam én op de dienst, zodat hij altijd gevonden wordt.
-    apparaat = await navigator.bluetooth.requestDevice({
-      filters: [{ name: 'USB-Schakelaar' }, { namePrefix: 'USB-Sch' }, { services: [DIENST] }],
-      optionalServices: [DIENST],
-    });
+    // Reserve: "alles" toont elk Bluetooth-apparaat in de buurt.
+    apparaat = await navigator.bluetooth.requestDevice(alles
+      ? { acceptAllDevices: true, optionalServices: [DIENST] }
+      : { filters: [{ name: 'USB-Schakelaar' }, { namePrefix: 'USB-Sch' }, { services: [DIENST] }],
+          optionalServices: [DIENST] });
     apparaat.addEventListener('gattserverdisconnected', () => {
       toonNietVerbonden();
       melding('Verbinding verbroken. Tik op Verbinden.', true);
@@ -133,6 +136,7 @@ async function verbind() {
     melding('');
   } catch (fout) {
     toonNietVerbonden();
+    document.getElementById('knopAlles').style.display = 'block';
     if (fout.name === 'NotFoundError') {
       melding('Geen apparaat gekozen. Stond USB-Schakelaar niet in het lijstje? Controleer: ' +
         '1) Bluetooth staat aan, 2) Locatie staat aan, 3) Chrome mag "Apparaten in de buurt" ' +

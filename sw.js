@@ -1,6 +1,6 @@
 ﻿// "Service worker": bewaart de pagina op je gsm, zodat de app ook zonder
 // internet opent. Verander je index.html? Verhoog dan het versienummer.
-const VERSIE = 'usb-schakelaar-v2';
+const VERSIE = 'usb-schakelaar-v3';
 const BESTANDEN = ['./', 'index.html', 'manifest.json', 'icoon-192.png', 'icoon-512.png'];
 
 self.addEventListener('install', e => {
