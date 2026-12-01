@@ -123,13 +123,26 @@ async function verbind(alles) {
       toonNietVerbonden();
       melding('Verbinding verbroken. Tik op Verbinden.', true);
     });
-    melding('Verbinden…');
-    const server = await apparaat.gatt.connect();
-    const dienst = await server.getPrimaryService(DIENST);
-    statusKenmerk = await dienst.getCharacteristic(STATUS);
-    commandoKenmerk = await dienst.getCharacteristic(COMMANDO);
-    // Eerste keer lezen: hier vraagt de gsm (eenmalig) de pincode.
-    toonStatus(await statusKenmerk.readValue());
+    // Verbinden kan de eerste keer haperen (koppelen met pincode loopt
+    // gelijktijdig). Daarom tot 4 keer proberen, met een korte pauze.
+    let laatsteFout = null;
+    for (let poging = 1; poging <= 4; poging++) {
+      try {
+        melding(poging === 1 ? 'Verbinden…' : `Verbinden… (poging ${poging})`);
+        const server = apparaat.gatt.connected ? apparaat.gatt : await apparaat.gatt.connect();
+        const dienst = await server.getPrimaryService(DIENST);
+        statusKenmerk = await dienst.getCharacteristic(STATUS);
+        commandoKenmerk = await dienst.getCharacteristic(COMMANDO);
+        // Eerste keer lezen: hier vraagt de gsm (eenmalig) de pincode.
+        toonStatus(await statusKenmerk.readValue());
+        laatsteFout = null;
+        break;
+      } catch (fout) {
+        laatsteFout = fout;
+        await new Promise(r => setTimeout(r, 1500));
+      }
+    }
+    if (laatsteFout) throw laatsteFout;
     await statusKenmerk.startNotifications();
     statusKenmerk.addEventListener('characteristicvaluechanged', e => toonStatus(e.target.value));
     knoppen(true);
@@ -137,7 +150,7 @@ async function verbind(alles) {
   } catch (fout) {
     toonNietVerbonden();
     document.getElementById('knopAlles').style.display = 'block';
-    if (fout.name === 'NotFoundError') {
+    if (fout.name === 'NotFoundError' && /cancel|chooser|selected|User/i.test(fout.message)) {
       melding('Geen apparaat gekozen. Stond USB-Schakelaar niet in het lijstje? Controleer: ' +
         '1) Bluetooth staat aan, 2) Locatie staat aan, 3) Chrome mag "Apparaten in de buurt" ' +
         '(Instellingen → Apps → Chrome → Machtigingen), 4) je staat dicht bij de schakelaar.', true);
