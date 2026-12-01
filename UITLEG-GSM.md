@@ -122,6 +122,7 @@ Het duurt ongeveer 5 minuten. Je doet het maar één keer.
 | "Deze browser kan geen Bluetooth" | Open de pagina in **Chrome**, niet in Samsung Internet. |
 | USB-Schakelaar staat niet in het lijstje | Staat Bluetooth aan? Ben je dicht genoeg? Heb je "Apparaten in de buurt" toegestaan? (*Instellingen → Apps → Chrome → Machtigingen*) |
 | "Verbinden mislukt" na de pincode | Verkeerde pincode? Ga naar *Instellingen → Verbindingen → Bluetooth*, tik op het tandwieltje naast **USB-Schakelaar** → **Ontkoppelen**, en begin opnieuw bij stap 8. |
+| "No Services matching UUID found" of "Je gsm onthoudt een oude koppeling" | Je gsm onthoudt een oud, onvolledig lijstje van de schakelaar. *Instellingen → Verbindingen → Bluetooth* → tandwieltje naast **USB-Schakelaar** → **Ontkoppelen**. Zet Bluetooth uit en aan, sluit Chrome helemaal en verbind opnieuw (de pincode wordt dan opnieuw gevraagd). |
 | "Verbinding verbroken" | Je was te ver weg, of de schakelaar herstartte. Tik opnieuw op **Verbinden**. |
 | GitHub-pagina geeft "404" | Wacht nog 2 minuten na stap 4. Controleer dat het adres eindigt op `/usb-schakelaar/` en dat `index.html` in de repository staat. |
 | Ik heb de pincode vergeten | Houd de knop **B** op de XIAO 5 seconden ingedrukt (alles wordt gewist) en doe de setup opnieuw met je gsm (zie README, hoofdstuk 5). |
