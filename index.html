@@ -155,6 +155,12 @@ async function verbind(alles) {
         '1) Bluetooth staat aan, 2) Locatie staat aan, 3) Chrome mag "Apparaten in de buurt" ' +
         '(Instellingen → Apps → Chrome → Machtigingen), 4) je staat dicht bij de schakelaar.', true);
     }
+    else if (/No Services matching/i.test(fout.message)) {
+      // Android onthoudt een oude, onvolledige lijst van de schakelaar.
+      melding('Je gsm onthoudt een oude koppeling. Ga naar Instellingen → Verbindingen → ' +
+        'Bluetooth, tik op het tandwieltje naast USB-Schakelaar → Ontkoppelen. ' +
+        'Zet Bluetooth even uit en weer aan en tik dan opnieuw op Verbinden.', true);
+    }
     else melding('Verbinden mislukt: ' + fout.message, true);
   }
 }
