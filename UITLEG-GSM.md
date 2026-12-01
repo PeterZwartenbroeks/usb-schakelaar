@@ -12,7 +12,12 @@ zonder internet.
 > De pagina bevat **geen** wachtwoorden of pincodes. Iemand die het adres vindt, heeft
 > er niets aan: hij moet ook naast je schakelaar staan **én** je pincode kennen.
 
-Het duurt ongeveer 15 minuten. Je doet het maar één keer.
+> ✅ **Deel 1 is al gedaan.** Je app staat online op
+> **https://peterzwartenbroeks.github.io/usb-schakelaar/**
+> Begin dus meteen bij **Deel 2**. Deel 1 staat er alleen voor als je het ooit opnieuw
+> moet doen, bv. na een wijziging aan de pagina.
+
+Het duurt ongeveer 5 minuten. Je doet het maar één keer.
 
 ---
 
@@ -67,8 +72,9 @@ Het duurt ongeveer 15 minuten. Je doet het maar één keer.
 ### Stap 6: de pagina openen in **Chrome**
 1. Open de app **Chrome**. Het is het ronde rood-geel-groene icoon, **niet** "Samsung
    Internet". Staat Chrome er niet op, installeer het dan gratis uit de Play Store.
-2. Typ het adres uit stap 4, bv. `https://janpeeters.github.io/usb-schakelaar/`, en tik
-   op Enter.
+2. Tik bovenaan in de adresbalk en typ precies:
+   **`peterzwartenbroeks.github.io/usb-schakelaar`**
+   Tik daarna op Enter (de pijl of het vergrootglas op je toetsenbord).
 3. Je ziet een grijs vak **"Niet verbonden"** en de knoppen.
 
 ### Stap 7: als app op je startscherm zetten

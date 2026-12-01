@@ -105,10 +105,15 @@ async function verbind() {
     return;
   }
   try {
+    if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability())) {
+      melding('Bluetooth staat uit op je gsm. Zet het aan (veeg van boven naar beneden) en probeer opnieuw.', true);
+      return;
+    }
     melding('Zoeken…');
     // Toont de lijst van Chrome; kies daar "USB-Schakelaar".
+    // We zoeken op naam én op de dienst, zodat hij altijd gevonden wordt.
     apparaat = await navigator.bluetooth.requestDevice({
-      filters: [{ name: 'USB-Schakelaar' }],
+      filters: [{ name: 'USB-Schakelaar' }, { namePrefix: 'USB-Sch' }, { services: [DIENST] }],
       optionalServices: [DIENST],
     });
     apparaat.addEventListener('gattserverdisconnected', () => {
@@ -128,7 +133,11 @@ async function verbind() {
     melding('');
   } catch (fout) {
     toonNietVerbonden();
-    if (fout.name === 'NotFoundError') melding('Geen apparaat gekozen.', true);
+    if (fout.name === 'NotFoundError') {
+      melding('Geen apparaat gekozen. Stond USB-Schakelaar niet in het lijstje? Controleer: ' +
+        '1) Bluetooth staat aan, 2) Locatie staat aan, 3) Chrome mag "Apparaten in de buurt" ' +
+        '(Instellingen → Apps → Chrome → Machtigingen), 4) je staat dicht bij de schakelaar.', true);
+    }
     else melding('Verbinden mislukt: ' + fout.message, true);
   }
 }
